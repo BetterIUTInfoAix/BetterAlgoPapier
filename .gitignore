@@ -3,3 +3,6 @@ test.algo
 
 # macOS
 .DS_Store
+
+# Dependances de test
+node_modules/

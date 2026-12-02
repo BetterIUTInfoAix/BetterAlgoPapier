@@ -18,6 +18,13 @@
     "activationEvents": [
         "onLanguage:algo-papier"
     ],
+    "scripts": {
+        "test": "node --test \"test/*.test.js\""
+    },
+    "devDependencies": {
+        "vscode-oniguruma": "^2.0.1",
+        "vscode-textmate": "^9.4.0"
+    },
     "categories": [
         "Programming Languages"
     ],

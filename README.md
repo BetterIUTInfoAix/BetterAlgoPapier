@@ -1,13 +1,13 @@
 # Better Algo Papier
 
-Extension pour Visual Studio Code et VSCodium dédiée à l'algorithmique sur papier du BUT Info à amU (Site d'Aix-en-Provençe).
+Extension pour Visual Studio Code et VSCodium dédiée à l'algorithmique sur papier du BUT Info à amU (site d'Aix-en-Provence).
 
 ## Fonctionnalités
 
 - **Coloration syntaxique** : mots-clés, types, opérateurs, chaînes, nombres et appels de fonction,
-- **Snippets** pour toutes les structures : `algorithme`, `si` / `sinon_si` / `sinon`, boucles `pour` / `tant_que` / `boucle` / `repeter`, `choix_sur`, déclarations…
+- **Snippets** pour toutes les structures : `algorithme`, `si` / `si_sinon` / `sinon_si`, boucles `pour` / `tant_que` / `jusqua` / `boucle` / `repeter`, `choix_sur`, déclarations…
 - **Auto-complétion** des mots-clés et des types (par exemple `ent` → `entier`),
-- **Indentation automatique** des blocs,
+- **Indentation automatique** des blocs, y compris le `jusqua (…)` qui ferme un `repeter`,
 - **Pliage de code** (folding) sur les blocs `debut`/`fin`, `si`/`fsi`, `boucle`/`fboucle` et `choix_sur`/`fchoix`,
 
 ## Installation
@@ -55,7 +55,14 @@ Pour un fichier avec une autre extension, cliquez sur le nom du langage en bas �
    ```
 
 2. Ouvrez le dossier dans VS Code ou VSCodium et appuyez sur `F5` pour tester l'extension dans une nouvelle fenêtre.
-3. Commitez, poussez votre branche et ouvrez une [Pull Request](https://github.com/BetterIUTInfoAix/BetterAlgoPapier/pulls).
+3. Lancez les tests (coloration, indentation, pliage, snippets) ; ils tournent aussi automatiquement sur chaque Pull Request :
+
+   ```bash
+   npm ci
+   npm test
+   ```
+
+4. Commitez, poussez votre branche et ouvrez une [Pull Request](https://github.com/BetterIUTInfoAix/BetterAlgoPapier/pulls).
 
 Les bugs et suggestions sont les bienvenus dans les [Issues](https://github.com/BetterIUTInfoAix/BetterAlgoPapier/issues).
 
