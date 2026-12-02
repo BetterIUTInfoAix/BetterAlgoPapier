@@ -53,7 +53,7 @@
 	"pour": {
 		"prefix": "pour",
 		"body": [
-			"pour (${1:i} variant_de ${2:min} a ${3:max}) ",
+			"pour (${1:i} variant_de ${2:min} a ${3:max})",
 			"faire",
 			"\t$0",
 			"ffaire"
