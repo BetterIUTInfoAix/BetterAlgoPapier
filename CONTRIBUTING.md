@@ -58,26 +58,12 @@ token**, obtenu comme suit.
 
 ## Publier une version (exemple : 1.0.2)
 
-### 0. Prérequis (une seule fois)
-
-```bash
-npm install -g @vscode/vsce
-```
-
-(Si erreur `EACCES` : `mkdir ~/.npm-global && npm config set prefix ~/.npm-global`
-puis ajouter `export PATH="$HOME/.npm-global/bin:$PATH"` au `~/.bashrc`.)
-
-Connexion au Marketplace (mémorise le token) :
-
-```bash
-vsce login betteriutinfoaix
-```
-
 ### 1. Version + commit + tag
 
 ```bash
 # modifier "version": "1.0.2" dans package.json (+ vos changements)
-git add -A
+git status                      # vérifier qu'aucun fichier parasite n'est listé
+git add package.json <fichiers modifiés>
 git commit -m "1.0.2 : ce qui change"
 git tag v1.0.2
 git push origin main v1.0.2
@@ -92,20 +78,40 @@ Release automatiquement.
 > `gh api repos/<owner>/<repo>/git/ref/tags/<tag> --jq .object.sha`
 > (si type `tag`, peler avec `gh api repos/<owner>/<repo>/git/tags/<sha> --jq .object.sha`).
 
-### 2. Marketplace VS Code
+### 2. Marketplace VS Code + Open VSX (VSCodium)
+
+Une fois la Release créée, lancer le workflow de publication :
 
 ```bash
-vsce publish
+gh workflow run publish.yml -f version=1.0.2
 ```
 
-### 3. Open VSX (VSCodium)
+Il récupère le code du tag `v1.0.2`, construit le `.vsix` une seule fois et
+publie ce même fichier sur les deux stores, avec les tokens stockés dans les
+secrets du dépôt (`VSCE_PAT`, `OVSX_PAT`). Personne n'a besoin de son propre
+token pour cette voie.
+
+### 3. En secours : publier à la main
+
+Seulement si le workflow ne peut pas tourner. On publie le `.vsix` de la
+Release (le même que celui de GitHub) avec les mêmes versions d'outils que la
+CI, et le token est lu sans écho, donc il n'apparaît ni à l'écran ni dans
+l'historique du shell :
 
 ```bash
-npx ovsx publish -p VOTRE_TOKEN_OPEN_VSX
+gh release download v1.0.2 -p '*.vsix'
+
+read -rs VSCE_PAT && export VSCE_PAT    # coller le token Azure DevOps puis Entrée
+npx --yes @vscode/vsce@4.0.0 publish --packagePath better-algo-papier-1.0.2.vsix
+
+read -rs OVSX_PAT && export OVSX_PAT    # coller le token Open VSX puis Entrée
+npx --yes ovsx@1.2.0 publish better-algo-papier-1.0.2.vsix
+
+unset VSCE_PAT OVSX_PAT
 ```
 
-(Le `create-namespace` n'est à faire qu'une seule fois dans la vie du
-projet, par le premier éditeur.)
+(Le namespace Open VSX existe déjà : `ovsx create-namespace` n'est à faire
+qu'une seule fois dans la vie du projet.)
 
 ### 4. Vérifier
 

@@ -67,6 +67,14 @@ Le workflow GitHub Actions construit le `.vsix` et crée la Release :
 gh workflow run build-and-release.yml -f tag_name=vX.Y.Z
 ```
 
+Puis le workflow de publication envoie ce même code sur le Marketplace VS Code et Open VSX :
+
+```bash
+gh workflow run publish.yml -f version=X.Y.Z
+```
+
+Le détail (droits, tokens, publication manuelle de secours) est dans [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Auteurs
 
 Développé par [BetterIUTInfoAix](https://github.com/BetterIUTInfoAix).

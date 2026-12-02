@@ -1,3 +1,4 @@
 .github
 *.vsix
 test.algo
+.DS_Store
