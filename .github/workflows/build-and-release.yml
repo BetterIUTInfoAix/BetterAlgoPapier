@@ -22,9 +22,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Vérifier cohérence tag / package.json
+        # La valeur passe par une variable d'environnement : interpolée
+        # directement dans le script, une entrée contenant du shell s'exécuterait.
+        env:
+          TAG: ${{ github.event.inputs.tag_name || github.ref_name }}
         run: |
           PKG_VERSION=$(node -p "require('./package.json').version")
-          TAG="${{ github.event.inputs.tag_name || github.ref_name }}"
           TAG_VERSION="${TAG#v}"
           if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
             echo "::error::Tag $TAG incohérent avec package.json ($PKG_VERSION)"

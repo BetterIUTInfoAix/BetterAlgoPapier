@@ -16,8 +16,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Récupérer le code
+      # On publie le code du tag de la version (celui de la Release GitHub),
+      # pas l'état courant de main qui a pu avancer depuis.
+      - name: Récupérer le code du tag v${{ github.event.inputs.version }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/v${{ github.event.inputs.version }}
 
       - name: Installer Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
@@ -25,9 +29,12 @@ jobs:
           node-version: "26"
 
       - name: Vérifier la version dans package.json
+        # La valeur passe par une variable d'environnement : interpolée
+        # directement dans le script, une entrée contenant du shell s'exécuterait.
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
           PACKAGE_VERSION=$(node -p "require('./package.json').version")
-          INPUT_VERSION="${{ github.event.inputs.version }}"
           echo "Version dans package.json: $PACKAGE_VERSION"
           echo "Version demandée: $INPUT_VERSION"
           if [ "$PACKAGE_VERSION" != "$INPUT_VERSION" ]; then
@@ -42,19 +49,24 @@ jobs:
       - name: Vérifier que le fichier a bien été produit
         run: ls -la *.vsix
 
+      # Les deux stores reçoivent exactement le même .vsix, construit une seule fois ci-dessus.
       - name: Publier sur VSCode Marketplace
-        run: npx --yes @vscode/vsce@4.0.0 publish --skip-license --no-dependencies
+        run: npx --yes @vscode/vsce@4.0.0 publish --packagePath "better-algo-papier-$INPUT_VERSION.vsix"
         env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
 
       - name: Publier sur Open VSX
-        run: npx --yes ovsx@1.2.0 publish --no-dependencies
+        run: npx --yes ovsx@1.2.0 publish "better-algo-papier-$INPUT_VERSION.vsix"
         env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
 
       - name: Résumé de la publication
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
           echo "Extension publiée avec succès"
-          echo "   - Version: ${{ github.event.inputs.version }}"
+          echo "   - Version: $INPUT_VERSION"
           echo "   - VSCode Marketplace: https://marketplace.visualstudio.com/items?itemName=betteriutinfoaix.better-algo-papier"
           echo "   - Open VSX: https://open-vsx.org/extension/betteriutinfoaix/better-algo-papier"
