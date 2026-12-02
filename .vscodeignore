@@ -8,3 +8,5 @@ package-lock.json
 test/**
 CONTRIBUTING.md
 .vscode/**
+scripts/**
+vendor/**/*.d.ts

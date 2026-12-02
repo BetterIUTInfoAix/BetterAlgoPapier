@@ -1,32 +1,19 @@
 'use strict';
 
-// Aides sur les fonctions et procedures (issues #2 et #3), branchees sur VS Code :
-// - avertissement quand un appel n'a pas le nombre d'arguments de la
-//   declaration (dont `nom()` vide), mis a jour a la frappe avec un delai ;
+// Aides sur les fonctions et procedures declarees dans le fichier (issue #2),
+// branchees sur VS Code :
 // - survol du nom : signature de la declaration ;
 // - aide a la saisie des parametres en tapant `nom(` et `,`.
-// L'analyse elle-meme est dans routines.js.
+// L'analyse elle-meme est dans routines.js ; les erreurs (dont le nombre
+// d'arguments) viennent d'AlgoCompiler, voir diagnostics.js.
 
 const vscode = require('vscode');
 const routines = require('./routines');
 
 const LANGAGE = 'algo-papier';
-const DELAI_MS = 300;
 
 function rangeDe(document, debut, fin) {
     return new vscode.Range(document.positionAt(debut), document.positionAt(fin));
-}
-
-function diagnosticsDe(document) {
-    return routines.appelsIncorrects(document.getText()).map(({ decl, debut, fin, nbArguments }) => {
-        const d = new vscode.Diagnostic(
-            rangeDe(document, debut, fin),
-            routines.messageArite(decl, nbArguments),
-            vscode.DiagnosticSeverity.Warning,
-        );
-        d.source = LANGAGE;
-        return d;
-    });
 }
 
 const survol = {
@@ -54,38 +41,10 @@ const aideParametres = {
 };
 
 function activer(context) {
-    const collection = vscode.languages.createDiagnosticCollection(LANGAGE);
-    const enAttente = new Map(); // uri -> minuteur de reanalyse
-
-    const annuler = (uri) => {
-        clearTimeout(enAttente.get(uri.toString()));
-        enAttente.delete(uri.toString());
-    };
-    const analyser = (document) => {
-        if (document.languageId !== LANGAGE) return;
-        annuler(document.uri);
-        collection.set(document.uri, diagnosticsDe(document));
-    };
-    // Pendant la frappe : une seule analyse, DELAI_MS apres la derniere touche.
-    const analyserBientot = (document) => {
-        if (document.languageId !== LANGAGE) return;
-        annuler(document.uri);
-        enAttente.set(document.uri.toString(), setTimeout(() => analyser(document), DELAI_MS));
-    };
-
-    vscode.workspace.textDocuments.forEach(analyser);
     context.subscriptions.push(
-        collection,
-        { dispose: () => [...enAttente.values()].forEach(clearTimeout) },
-        vscode.workspace.onDidOpenTextDocument(analyser),
-        vscode.workspace.onDidChangeTextDocument((e) => analyserBientot(e.document)),
-        vscode.workspace.onDidCloseTextDocument((document) => {
-            annuler(document.uri);
-            collection.delete(document.uri);
-        }),
         vscode.languages.registerHoverProvider(LANGAGE, survol),
         vscode.languages.registerSignatureHelpProvider(LANGAGE, aideParametres, '(', ','),
     );
 }
 
-module.exports = { activer, diagnosticsDe, survol, aideParametres, DELAI_MS };
+module.exports = { activer, survol, aideParametres };
