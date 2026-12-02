@@ -28,8 +28,16 @@ if ! gh api "repos/$DEPOT/contents/LICENSE?ref=$TAG" --jq .content | base64 -d >
     exit 1
 fi
 
-mkdir -p "$CIBLE"
-tar -xzf "$TMP/$ARCHIVE" -C "$CIBLE" algo_playground.js algo_playground_bg.wasm algo_playground.d.ts
+# L'archive est un tarball npm (fichiers sous `package/`) depuis AlgoCompiler
+# v0.1.0 ; les fichiers a la racine restent acceptes.
+mkdir -p "$TMP/extrait" "$CIBLE"
+tar -xzf "$TMP/$ARCHIVE" -C "$TMP/extrait"
+SOURCE="$TMP/extrait"
+[ -d "$SOURCE/package" ] && SOURCE="$SOURCE/package"
+for f in algo_playground.js algo_playground_bg.wasm algo_playground.d.ts; do
+    [ -f "$SOURCE/$f" ] || { echo "Fichier $f absent de $ARCHIVE." >&2; exit 1; }
+    cp "$SOURCE/$f" "$CIBLE/$f"
+done
 cp "$TMP/LICENSE" "$CIBLE/LICENSE"
 
 COMMIT="$(gh api "repos/$DEPOT/commits/$TAG" --jq .sha)"
