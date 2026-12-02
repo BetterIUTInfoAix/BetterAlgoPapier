@@ -143,21 +143,39 @@ test('formatage a la frappe : jusqua remonte au niveau du repeter', () => {
 
 const SOURCE = 'fonction mafonction(tabInt : in tableau_de entier) renvoie entier\ndebut\nfin\nmafonction()';
 
-test('avertissement de l\'issue #2 sur mafonction(), mis a jour a chaque modification', () => {
+test('avertissements des issues #2 et #3, mis a jour apres un delai de frappe', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { DELAI_MS } = require('../src/aide-routines');
+
+    // Ouverture : analyse immediate.
     const doc = documentDe(SOURCE);
     ecouteurs.ouverture(doc);
     const [d] = diagnostics.get(doc.uri);
-    assert.equal(d.message, 'Fonction `mafonction` attend : `tabInt : in tableau_de entier`');
+    assert.equal(d.message, 'Fonction `mafonction` attend 1 argument : `tabInt : in tableau_de entier`');
     assert.equal(d.severity, vscodeSimule.DiagnosticSeverity.Warning);
     assert.equal(d.source, 'algo-papier');
     assert.deepEqual(d.range.args, [{ line: 3, character: 0 }, { line: 3, character: 10 }]);
 
-    // L'utilisateur ajoute l'argument : l'avertissement disparait.
+    // Frappe : rien avant le delai, puis une seule analyse avec le dernier etat.
+    ecouteurs.modification({ document: documentDe(SOURCE.replace('mafonction()', 'mafonction(t, u)')) });
+    ecouteurs.modification({ document: documentDe(SOURCE.replace('mafonction()', 'mafonction(t, u, v)')) });
+    assert.equal(diagnostics.get(doc.uri)[0].message, d.message, 'pas encore reanalyse');
+    t.mock.timers.tick(DELAI_MS - 1);
+    assert.equal(diagnostics.get(doc.uri)[0].message, d.message, 'toujours pas');
+    t.mock.timers.tick(1);
+    assert.equal(diagnostics.get(doc.uri)[0].message, 'Fonction `mafonction` attend 1 argument (3 fournis) : `tabInt : in tableau_de entier`');
+
+    // L'utilisateur corrige l'appel : l'avertissement disparait.
     ecouteurs.modification({ document: documentDe(SOURCE.replace('mafonction()', 'mafonction(t)')) });
+    t.mock.timers.tick(DELAI_MS);
     assert.deepEqual(diagnostics.get(doc.uri), []);
 
-    // Fermeture : plus rien pour ce document.
+    // Une analyse en attente est annulee a la fermeture.
+    ecouteurs.modification({ document: documentDe(SOURCE) });
+    // Fermeture : plus rien pour ce document, meme apres le delai.
     ecouteurs.fermeture(doc);
+    assert.equal(diagnostics.has(doc.uri), false);
+    t.mock.timers.tick(DELAI_MS);
     assert.equal(diagnostics.has(doc.uri), false);
 
     // Autre langage : ignore.

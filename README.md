@@ -7,7 +7,7 @@ Extension pour Visual Studio Code et VSCodium dédiée à l'algorithmique sur pa
 - **Coloration syntaxique** : mots-clés, types, opérateurs, chaînes, nombres et appels de fonction,
 - **Snippets** pour toutes les structures : `algorithme`, `si` / `si_sinon` / `sinon_si`, boucles `pour` / `tant_que` / `jusqua` / `boucle` / `repeter`, `choix_sur`, déclarations…
 - **Auto-complétion** des mots-clés et des types (par exemple `ent` → `entier`),
-- **Aide sur les fonctions et procédures** déclarées dans le fichier : avertissement sur un appel vide comme `mafonction()` quand des paramètres sont attendus, signature au survol du nom, et rappel des paramètres pendant la saisie de `mafonction(`,
+- **Aide sur les fonctions et procédures** déclarées dans le fichier : avertissement quand un appel n'a pas le bon nombre d'arguments (par exemple `mafonction()` alors qu'un paramètre est attendu), signature au survol du nom, et rappel des paramètres pendant la saisie de `mafonction(`,
 - **Indentation automatique** des blocs, y compris le `jusqua (…)` qui ferme un `repeter`,
 - **Pliage de code** (folding) sur les blocs `debut`/`fin`, `si`/`fsi`, `boucle`/`fboucle` et `choix_sur`/`fchoix`,
 

@@ -53,35 +53,73 @@ test('declarations : genre, nom, parametres, type de retour', () => {
     assert.deepEqual(d.get('sansParam').parametres, []);
 });
 
-test('messages et signatures au format de l\'issue', () => {
+test('messages au format des issues #2 et #3, signatures', () => {
     const d = r.declarations(PROGRAMME);
-    assert.equal(r.messageArgumentsAttendus(d.get('mafonction')), 'Fonction `mafonction` attend : `tabInt : in tableau_de entier`');
-    assert.equal(r.messageArgumentsAttendus(d.get('maprocedure')), 'Procédure `maprocedure` attend : `x : in entier, str : out string`');
-    assert.equal(r.signature(d.get('mafonction')), 'fonction mafonction (tabInt : in tableau_de entier) renvoie entier');
-    assert.equal(r.signature(d.get('maprocedure')), 'procedure maprocedure (x : in entier, str : out string)');
+    const f = d.get('mafonction');
+    const p = d.get('maprocedure');
+    assert.equal(r.messageArite(f, 0), 'Fonction `mafonction` attend 1 argument : `tabInt : in tableau_de entier`');
+    assert.equal(r.messageArite(p, 0), 'Procédure `maprocedure` attend 2 arguments : `x : in entier, str : out string`');
+    assert.equal(r.messageArite(p, 1), 'Procédure `maprocedure` attend 2 arguments (1 fourni) : `x : in entier, str : out string`');
+    assert.equal(r.messageArite(f, 3), 'Fonction `mafonction` attend 1 argument (3 fournis) : `tabInt : in tableau_de entier`');
+    assert.equal(r.messageArite(d.get('sansParam'), 2), 'Fonction `sansParam` n\'attend aucun argument (2 fournis)');
+    assert.equal(r.signature(f), 'fonction mafonction (tabInt : in tableau_de entier) renvoie entier');
+    assert.equal(r.signature(p), 'procedure maprocedure (x : in entier, str : out string)');
 });
 
-test('appels sans argument : seulement les vrais appels de routines a parametres', () => {
-    const appels = r.appelsSansArguments(PROGRAMME);
-    const trouves = appels.map((a) => [a.decl.nom, PROGRAMME.slice(a.debut, a.fin), a.debut]);
+test('appels incorrects du programme : seulement les vrais appels', () => {
     const corps = PROGRAMME.indexOf('algorithme test');
+    const trouves = r.appelsIncorrects(PROGRAMME).map((a) => [a.decl.nom, PROGRAMME.slice(a.debut, a.fin), a.debut, a.nbArguments]);
     assert.deepEqual(trouves, [
-        ['mafonction', 'mafonction', PROGRAMME.indexOf('mafonction()', corps)],
-        ['maprocedure', 'maprocedure', PROGRAMME.indexOf('maprocedure ( )', corps)],
-        ['mafonction', 'mafonction', PROGRAMME.indexOf('mafonction() +', corps)],
+        ['mafonction', 'mafonction', PROGRAMME.indexOf('mafonction()', corps), 0],
+        ['maprocedure', 'maprocedure', PROGRAMME.indexOf('maprocedure ( )', corps), 0],
+        ['mafonction', 'mafonction', PROGRAMME.indexOf('mafonction() +', corps), 0],
     ]);
-    // Ignores : en-tetes de declaration, sansParam() (aucun parametre), chaine,
-    // commentaires, routine inconnue, appel avec argument.
+    // Ignores : en-tetes de declaration, sansParam() correct, chaine,
+    // commentaires, routine inconnue, mafonction(t) correct.
+});
+
+// Arguments comptes pour chaque appel de `f` dans `appel` (f attend 2 parametres).
+function nbArguments(appel) {
+    const texte = `fonction f (a : in entier, b : in entier) renvoie entier\ndebut\nfin\n${appel}`;
+    return r.appels(texte).map((a) => a.nbArguments);
+}
+
+test('comptage des arguments', () => {
+    assert.deepEqual(nbArguments('f(1, 2);'), [2]);
+    assert.deepEqual(nbArguments('f( );'), [0]);
+    assert.deepEqual(nbArguments('f(1);'), [1]);
+    assert.deepEqual(nbArguments('f(1, 2, 3);'), [3]);
+    assert.deepEqual(nbArguments('f(modulo (a, b), t[i, j]);'), [2], 'virgules imbriquees');
+    assert.deepEqual(nbArguments('f("a, b", \'c\');'), [2], 'virgules dans des chaines');
+    assert.deepEqual(nbArguments('f("");'), [1], 'chaine vide = un argument');
+    assert.deepEqual(nbArguments('f(1, // commentaire, x\n 2);'), [2], 'appel sur deux lignes avec commentaire');
+    assert.deepEqual(nbArguments('x <- f(f(1), 2);'), [2, 1], 'appels imbriques');
+});
+
+test('appels non fermes (en cours de frappe) : ignores', () => {
+    assert.deepEqual(nbArguments('f(1, '), []);
+    assert.deepEqual(nbArguments('f(1;\nf(1, 2);'), [2]);
+    assert.deepEqual(nbArguments('f(t[1);'), []);
+});
+
+test('appels corrects : aucun avertissement', () => {
+    const texte = 'procedure p (a : in entier, b : out string)\ndebut\nfin\np(1, s);\np (x + 1, "a, b");';
+    assert.deepEqual(r.appelsIncorrects(texte), []);
+});
+
+test('double declaration : le second en-tete n\'est pas un appel', () => {
+    const texte = 'fonction f (a : in entier) renvoie entier\ndebut\nfin\nfonction f (a : in entier, b : in entier) renvoie entier\ndebut\nfin';
+    assert.deepEqual(r.appels(texte), []);
 });
 
 test('un nom qui en prolonge un autre n\'est pas un appel', () => {
     const texte = 'procedure f (a : in entier)\ndebut\nfin\nmaf(); f_bis(); f();';
-    assert.deepEqual(r.appelsSansArguments(texte).map((a) => a.debut), [texte.lastIndexOf('f()')]);
+    assert.deepEqual(r.appelsIncorrects(texte).map((a) => a.debut), [texte.lastIndexOf('f()')]);
 });
 
 test('identifiants accentues', () => {
     const texte = 'procedure réinitialiser (tab : in_out tableau_de entier)\ndebut\nfin\nréinitialiser();';
-    const [appel] = r.appelsSansArguments(texte);
+    const [appel] = r.appelsIncorrects(texte);
     assert.equal(appel.decl.parametres[0].marqueur, 'in_out');
     assert.equal(texte.slice(appel.debut, appel.fin), 'réinitialiser');
 });
@@ -93,6 +131,9 @@ test('neutraliser garde les offsets et les retours a la ligne', () => {
     assert.equal(propre.split('\n').length, texte.split('\n').length);
     assert.ok(!propre.includes('f()'));
     assert.ok(propre.startsWith('a ') && propre.endsWith(' b'));
+    // Les guillemets des chaines restent (une chaine vide reste un argument).
+    assert.equal(r.neutraliser('f("ab", \'c\')'), 'f("  ", \' \')');
+    assert.equal(r.neutraliser('"non ferme'), '"         ');
 });
 
 test('survol : nom de routine declaree sous le curseur', () => {
