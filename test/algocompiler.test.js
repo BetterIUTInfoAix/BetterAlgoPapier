@@ -24,6 +24,9 @@ test('aucune erreur sur les formes du cours', () => {
         'guillemet echappe': 'afficher ("AEIOUY\\"");',
         'operateurs du cours': 'declarer age : entier <- 19;\nsi (age vaut 18 OU age vaut 19 ET_ALORS NON (age < 0))\n    afficher ("ok");\nfsi',
         fonction: 'fonction double(x : in entier) renvoie entier\ndebut\n    renvoie 2 * x;\nfin\nalgorithme a\ndebut\n    afficher (double (3));\nfin',
+        // Depuis AlgoCompiler v0.2.0 :
+        'operateur %': 'declarer reste : entier <- 17 % 5;',
+        'redimensionner / allonger': 'declarer t : tableau_de [2] entier;\nredimensionner (t, 4);\nallonger (t, 1);',
     };
     for (const [nom, source] of Object.entries(exemples)) {
         assert.deepEqual(verifier(source), [], nom);
@@ -56,4 +59,10 @@ test('positions en unites UTF-16 (emoji avant l\'erreur)', () => {
 test('erreurs lexicales : toutes signalees', () => {
     const codes = verifier('afficher (1 @ 2);\nafficher ("non fermee);').map((e) => e.code);
     assert.deepEqual(codes, ['E001', 'E003']);
+});
+
+test('nombre d\'arguments des integrees du cours (redimensionner, allonger)', () => {
+    const [e] = verifier('declarer t : tableau_de [2] entier;\nallonger (t);');
+    assert.equal(e.code, 'E401');
+    assert.equal(e.message, 'la fonction intégrée `allonger` attend 2 arguments (1 fourni)');
 });
