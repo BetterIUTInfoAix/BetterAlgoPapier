@@ -1,2 +1,5 @@
 test.algo
 *.vsix
+
+# macOS
+.DS_Store

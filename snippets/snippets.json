@@ -98,6 +98,18 @@
 		],
 		"description": "Boucle infinie (sortir avec sortie;)"
 	},
+	"choix_sur": {
+		"prefix": "choix_sur",
+		"body": [
+			"choix_sur ${1:variable} entre",
+			"cas ${2:valeur} :",
+			"\t$0",
+			"autre :",
+			"\t",
+			"fchoix"
+		],
+		"description": "Insertion d'un bloc \"choix_sur\" (cas ... autre ... fchoix)"
+	},
 	"vaut": {
 		"prefix": "vaut",
 		"body": [
