@@ -74,3 +74,35 @@ test('autres lignes : aucune modification', () => {
         assert.deepEqual(entree(['debut', '    ' + l]), [], l);
     }
 });
+
+test('repeter ... tant_que (c) : tant_que remonte au niveau du repeter', () => {
+    const edits = entree(['repeter', '    saisir (code);', '    tant_que (code ne_vaut_pas 1234)']);
+    assert.deepEqual(edits, [
+        { ligne: 2, indentation: '' },
+        { ligne: 3, indentation: '' },
+    ]);
+    // `tant_que (c) faire` sur une ligne : boucle pre-testee, rien ne change.
+    assert.deepEqual(entree(['repeter', '    x <- 1;', '    tant_que (x < 3) faire']), []);
+    // `tant_que (c)` puis `faire` : on annule comme pour jusqua.
+    assert.deepEqual(entree(['repeter', '    x <- 1;', 'tant_que (x < 3)', 'faire'])[0], { ligne: 2, indentation: '    ' });
+});
+
+test('choix_sur : chaque cas au niveau choix_sur + 1, corps a + 2', () => {
+    // Premier cas, tape juste apres choix_sur (deja au bon niveau).
+    assert.deepEqual(entree(['choix_sur (jour)', '    cas 1 :']), [
+        { ligne: 1, indentation: '    ' },
+        { ligne: 2, indentation: '        ' },
+    ]);
+    // Cas suivant, tape au niveau du corps du cas precedent : ressort d'un niveau.
+    assert.deepEqual(entree(['    choix_sur (jour)', '        cas 1 :', '            afficher ("Lundi");', '            autre :'])[0], {
+        ligne: 3,
+        indentation: '        ',
+    });
+});
+
+test('fchoix revient au niveau de son choix_sur, meme imbrique', () => {
+    const lignes = ['choix_sur (a)', '    cas 1 :', '        choix_sur (b)', '            cas 2 :', '                x <- 1;', '        fchoix', '    autre :', '        y <- 2;', '    fchoix'];
+    assert.deepEqual(entree(lignes.slice(0, 6))[0], { ligne: 5, indentation: '        ' }, 'fchoix interne');
+    assert.deepEqual(entree(lignes)[0], { ligne: 8, indentation: '' }, 'fchoix externe');
+    assert.deepEqual(entree(['    fchoix']), [], 'fchoix sans choix_sur');
+});

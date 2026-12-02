@@ -1,15 +1,24 @@
 'use strict';
 
-// Indentation à la frappe pour `repeter ... jusqua (condition)`.
+// Indentation à la frappe, la ou les regles declaratives de
+// language-configuration.json (qui ne voient qu'une ligne) ne suffisent pas :
 //
-// Les regles declaratives de language-configuration.json ne voient qu'une
-// ligne : elles ne peuvent pas distinguer le `jusqua (c)` qui FERME un
-// `repeter` (boucle post-testee) de celui qui OUVRE une boucle pre-testee
-// `jusqua (c) / faire / ffaire`. Ce module regarde le contexte au-dessus.
+// - `repeter ... jusqua (c)` / `repeter ... tant_que (c)` : le `jusqua (c)` ou
+//   `tant_que (c)` qui FERME un `repeter` (boucle post-testee) ressemble a
+//   celui qui OUVRE une boucle pre-testee `jusqua (c) / faire / ffaire` ;
+// - `choix_sur (x)` : chaque `cas` / `autre` est au niveau `choix_sur + 1`
+//   (le premier comme les suivants) et `fchoix` revient au niveau de
+//   `choix_sur`, deux niveaux plus haut que le corps du dernier cas.
+//
+// Ce module regarde le contexte au-dessus.
 //
 // Module pur (sans dependance a l'API VS Code) pour etre teste avec Node.
 
-const JUSQUA = /^\s*jusqua\s*\(.*\)\s*;?\s*(\/\/.*)?$/;
+// `jusqua (c)` ou `tant_que (c)` seul sur sa ligne (forme qui peut fermer un repeter).
+const JUSQUA = /^\s*(jusqua|tant_que)\s*\(.*\)\s*;?\s*(\/\/.*)?$/;
+const CHOIX_SUR = /^\s*choix_sur\b/;
+const FCHOIX = /^\s*fchoix\b/;
+const CAS = /^\s*(cas\b[^:]*:|autre\s*:)\s*(\/\/.*)?$/;
 const REPETER = /^\s*repeter\s*(\/\/.*)?$/;
 const FAIRE = /^\s*faire\s*(\/\/.*)?$/;
 const VIDE = /^\s*(\/\/.*)?$/;
@@ -25,6 +34,19 @@ function largeur(indentation, tabSize) {
         w += c === '\t' ? tabSize - (w % tabSize) : 1;
     }
     return w;
+}
+
+// Index du `choix_sur` non ferme le plus proche au-dessus de `i`, ou -1.
+function choixSurEnglobant(lignes, i) {
+    let fermes = 0;
+    for (let j = i - 1; j >= 0; j--) {
+        if (FCHOIX.test(lignes[j])) fermes++;
+        else if (CHOIX_SUR.test(lignes[j])) {
+            if (fermes === 0) return j;
+            fermes--;
+        }
+    }
+    return -1;
 }
 
 function largeurLigne(ligne, tabSize) {
@@ -62,7 +84,26 @@ function indentationsApresEntree(lignes, ligne, { tabSize, insertSpaces }) {
     const texte = lignes[ligne];
     if (texte === undefined) return [];
 
-    // Cas 1 : `jusqua (c)` dans le corps d'un `repeter` -> il ferme la boucle.
+    // `cas v :` / `autre :` -> niveau choix_sur + 1, corps a + 2.
+    // `fchoix` -> niveau du choix_sur.
+    if (CAS.test(texte) || FCHOIX.test(texte)) {
+        const iChoix = choixSurEnglobant(lignes, ligne);
+        if (iChoix === -1) return [];
+        const base = indentationDe(lignes[iChoix]);
+        const unite = insertSpaces ? ' '.repeat(tabSize) : '\t';
+        if (FCHOIX.test(texte)) {
+            return [
+                { ligne, indentation: base },
+                { ligne: ligne + 1, indentation: base },
+            ];
+        }
+        return [
+            { ligne, indentation: base + unite },
+            { ligne: ligne + 1, indentation: base + unite + unite },
+        ];
+    }
+
+    // Cas 1 : `jusqua (c)` / `tant_que (c)` dans le corps d'un `repeter` -> il ferme la boucle.
     // On exige un corps non vide : `repeter` suivi directement de `jusqua (c)`
     // ne peut pas etre une boucle post-testee, c'est un `jusqua` pre-teste.
     if (JUSQUA.test(texte)) {

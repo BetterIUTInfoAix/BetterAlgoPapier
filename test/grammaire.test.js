@@ -125,3 +125,10 @@ test('chaque scope de la grammaire porte le suffixe du langage', () => {
     assert.ok(noms.length > 0);
     for (const nom of noms) assert.ok(nom.endsWith(SUFFIXE), `scope sans suffixe : ${nom}`);
 });
+
+test('constante : mot-cle seulement dans le type d\'une declaration (#23)', () => {
+    const [decl, variable] = tokeniser('declarer KtauxTva : constante reel <- 0.2;', 'constante <- 3;');
+    assert.equal(scopeDe(decl, 'constante'), 'storage.modifier' + SUFFIXE);
+    assert.equal(scopeDe(decl, 'reel'), 'storage.type' + SUFFIXE);
+    assert.equal(scopeDe(variable, 'constante'), SOURCE);
+});
