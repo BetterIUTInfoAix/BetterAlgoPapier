@@ -2,6 +2,7 @@
 
 const vscode = require('vscode');
 const { indentationsApresEntree } = require('./indentation');
+const aideRoutines = require('./aide-routines');
 
 // Formatage a la frappe : apres Entree, corrige l'indentation de
 // `repeter ... jusqua (c)` (voir indentation.js).
@@ -29,6 +30,7 @@ function activate(context) {
     context.subscriptions.push(
         vscode.languages.registerOnTypeFormattingEditProvider('algo-papier', fournisseur, '\n'),
     );
+    aideRoutines.activer(context);
 }
 
 function deactivate() {}
