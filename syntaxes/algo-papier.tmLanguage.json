@@ -79,15 +79,15 @@
 				"match": "\\b(si|sinon_si|sinon|fsi|procedure|fonction|algorithme|tant_que|renvoie|jusqua|repeter|fchoix|choix_sur|variant_de|NON|boucle|fboucle|declarer)\\b"
 			},
 				{
-					"name": "storage.type",
+					"name": "storage.type.algo-papier",
 					"match": "\\b(caractere|string|tableau_de|booleen|entier|entier_naturel|reel)\\b"
 				},
 			{
-				"name": "constant.numeric",
+				"name": "constant.numeric.algo-papier",
 				"match": "\\b\\d+(\\.\\d+)?\\b"
 			},
 				{
-					"name": "constant.language",
+					"name": "constant.language.algo-papier",
 					"match": "\\b(vrai|faux)\\b"
 				},
 			{
@@ -123,11 +123,11 @@
 			]
 		},
 		"expression": {
-			"name": "support.function",
+			"name": "support.function.algo-papier",
 			"match": "\\b(afficher|saisir|ligne_suivante|taille|redimensionner|modulo|rand|rang|succ|prec|toupper|tolower|isdigit|isalpha|isalnum|isspace|ispunct|isupper|islower)\\b"
 		},
 		"params": {
-			"name": "variable.parameter",
+			"name": "variable.parameter.algo-papier",
 			"match": "\\b(in|in_out|out)\\b"
 		}
 	},
