@@ -2,15 +2,16 @@
     "name": "better-algo-papier",
     "displayName": "Better Algo Papier",
     "publisher": "betteriutinfoaix",
-    "author": { "name": "BetterIUTInfoAix" },
+    "author": {
+        "name": "BetterIUTInfoAix"
+    },
     "repository": {
         "type": "git",
         "url": "https://github.com/BetterIUTInfoAix/BetterAlgoPapier"
     },
     "description": "Coloration syntaxique, snippets et complétion pour l'algorithmique sur papier de l'IUT d'Aix",
     "icon": "extension.png",
-    "version": "1.0.6",
-
+    "version": "1.1.0",
     "engines": {
         "vscode": "^1.75.0"
     },
