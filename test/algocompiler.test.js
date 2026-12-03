@@ -33,6 +33,14 @@ test('aucune erreur sur les formes du cours', () => {
     }
 });
 
+test('fonctions sur les caracteres : nombre d\'arguments verifie (AlgoCompiler v0.3.0)', () => {
+    const source = 'declarer c : caractere <- \'a\';\nafficher (isdigit (c));\nafficher (pred (succ (c)));';
+    assert.deepEqual(verifier(source), []);
+    const [e] = verifier('afficher (isdigit (\'a\', \'b\'));');
+    assert.equal(e.code, 'E401');
+    assert.match(e.message, /la fonction intégrée `isdigit` attend 1 argument/);
+});
+
 test('plusieurs erreurs, une par routine, triees', () => {
     const source = 'procedure a\ndebut\n    si (x <- 1)\n    fsi\nfin\nprocedure b\ndebut\n    afficher (1)\nfin';
     const erreurs = verifier(source);
