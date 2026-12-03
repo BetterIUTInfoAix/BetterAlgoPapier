@@ -111,6 +111,13 @@ test('types, constantes, nombres, operateurs, fonctions, marqueurs', () => {
     assert.equal(scopeDe(param, 'in_out'), 'variable.parameter' + SUFFIXE);
 });
 
+test('fonctions sur les caracteres : pred (reference du cours), pas prec', () => {
+    const [ligne] = tokeniser('c <- succ (pred (prec (c)));');
+    assert.equal(scopeDe(ligne, 'succ'), 'support.function' + SUFFIXE);
+    assert.equal(scopeDe(ligne, 'pred'), 'support.function' + SUFFIXE);
+    assert.notEqual(scopeDe(ligne, 'prec'), 'support.function' + SUFFIXE);
+});
+
 test('commentaires et chaines masquent les mots-cles', () => {
     const [ligne, bloc1, bloc2, chaine] = tokeniser('x <- 1; // si fin', '/* debut', 'fin */', 'afficher ("si fin");');
     assert.equal(scopeDe(ligne, '// si fin'), 'comment.line.double-slash' + SUFFIXE);
@@ -124,4 +131,11 @@ test('chaque scope de la grammaire porte le suffixe du langage', () => {
     const noms = [...brut.matchAll(/"name":\s*"([^"]+)"/g)].map((m) => m[1]).filter((n) => n !== 'algo-papier');
     assert.ok(noms.length > 0);
     for (const nom of noms) assert.ok(nom.endsWith(SUFFIXE), `scope sans suffixe : ${nom}`);
+});
+
+test('constante : mot-cle seulement dans le type d\'une declaration (#23)', () => {
+    const [decl, variable] = tokeniser('declarer KtauxTva : constante reel <- 0.2;', 'constante <- 3;');
+    assert.equal(scopeDe(decl, 'constante'), 'storage.modifier' + SUFFIXE);
+    assert.equal(scopeDe(decl, 'reel'), 'storage.type' + SUFFIXE);
+    assert.equal(scopeDe(variable, 'constante'), SOURCE);
 });

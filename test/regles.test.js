@@ -69,13 +69,24 @@ const PROGRAMME = [
     'sortie;', //                                       13
     'fboucle', //                                       14
     'fsi', //                                           15
-    'fin', //                                           16
+    'choix_sur (jour)', //                              16
+    'cas 1 :', //                                       17
+    'afficher ("Lundi");', //                           18
+    'cas 2 :', //                                       19
+    'afficher ("Mardi");', //                           20
+    'autre :', //                                       21
+    'afficher ("Autre");', //                           22
+    'fchoix', //                                        23
+    'repeter', //                                       24
+    'saisir (code);', //                                25
+    'tant_que (code ne_vaut_pas 1234)', //              26
+    'fin', //                                           27
 ];
 
 test('pliage : chaque zone ouverte est fermee par son propre mot de fin', () => {
     const { zones, ouvertes } = plis(PROGRAMME);
     assert.deepEqual(ouvertes, [], 'aucun marqueur ouvert sans fermeture');
-    assert.deepEqual(zones, [[1, 6], [8, 16], [9, 15], [12, 14]]);
+    assert.deepEqual(zones, [[1, 6], [8, 27], [9, 15], [12, 14], [16, 23]]);
 });
 
 test('indentation : en-tete et debut au meme niveau, pas de derive entre fonctions', () => {
@@ -92,7 +103,9 @@ test('indentation : en-tete et debut au meme niveau, pas de derive entre fonctio
     assert.equal(n[13], 3, 'corps de la boucle');
     assert.equal(n[14], 2, 'fboucle');
     assert.equal(n[15], 1, 'fsi');
-    assert.equal(n[16], 0, 'fin');
+    assert.deepEqual(n.slice(16, 24), [1, 2, 3, 2, 3, 2, 3, 1], 'choix_sur (jour) / cas / autre / fchoix (forme du cours)');
+    assert.deepEqual(n.slice(24, 27), [1, 2, 1], 'repeter ... tant_que');
+    assert.equal(n[27], 0, 'fin');
 });
 
 test('tous les snippets sont bien formes', () => {
@@ -100,7 +113,7 @@ test('tous les snippets sont bien formes', () => {
         assert.ok(s.prefix && s.body && s.description, `${nom} : prefix, body et description requis`);
         const corps = Array.isArray(s.body) ? s.body : [s.body];
         for (const ligne of corps) {
-            assert.ok(!/^\s+$/.test(ligne) || ligne === '\t', `${nom} : ligne faite d'espaces`);
+            assert.ok(!/^\s+$/.test(ligne) || /^\t+$/.test(ligne), `${nom} : ligne faite d'espaces`);
         }
     }
 });
@@ -114,6 +127,13 @@ test('le corps de chaque snippet de bloc suit l\'auto-indentation', () => {
             if (l.trim()) assert.equal(obtenus[i], attendus[i], `${nom}, ligne ${JSON.stringify(l)}`);
         });
     }
+});
+
+test('snippets des fonctions sur les caracteres : noms de la reference (pred, pas prec)', () => {
+    const prefixes = new Set(Object.values(snippets).flatMap((s) => [].concat(s.prefix)));
+    for (const nom of ['succ', 'pred', 'toupper', 'tolower']) assert.ok(prefixes.has(nom), `snippet ${nom} absent`);
+    assert.ok(!prefixes.has('prec'), 'snippet prec : la reference dit pred');
+    assert.deepEqual(snippets.pred.body, ['pred (${1:caractere})']);
 });
 
 test('les snippets annonces dans le README existent', () => {

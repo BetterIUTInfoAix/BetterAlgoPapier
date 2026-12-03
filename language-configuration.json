@@ -70,8 +70,8 @@
         ]
     ],
     "indentationRules": {
-        "increaseIndentPattern": "^\\s*(debut|si\\s*\\(.*\\)|sinon|sinon_si\\s*\\(.*\\)|faire|boucle|repeter|choix_sur\\b.*entre|cas\\b.*:|autre\\s*:)\\s*$",
-        "decreaseIndentPattern": "^\\s*(fin|fsi|sinon|sinon_si\\s*\\(.*\\)|ffaire|fboucle|fchoix|cas\\b.*:|autre\\s*:)\\s*$"
+        "increaseIndentPattern": "^\\s*(debut|si\\s*\\(.*\\)|sinon|sinon_si\\s*\\(.*\\)|faire|boucle|repeter|choix_sur\\b.*|cas\\b.*:|autre\\s*:)\\s*$",
+        "decreaseIndentPattern": "^\\s*(fin|fsi|sinon|sinon_si\\s*\\(.*\\)|ffaire|fboucle|fchoix)\\s*$"
     },
     "folding": {
         "markers": {

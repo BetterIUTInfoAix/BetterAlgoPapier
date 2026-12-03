@@ -101,11 +101,11 @@
 	"choix_sur": {
 		"prefix": "choix_sur",
 		"body": [
-			"choix_sur ${1:variable} entre",
-			"cas ${2:valeur} :",
-			"\t$0",
-			"autre :",
-			"\t",
+			"choix_sur (${1:variable})",
+			"\tcas ${2:valeur} :",
+			"\t\t$0",
+			"\tautre :",
+			"\t\t",
 			"fchoix"
 		],
 		"description": "Insertion d'un bloc \"choix_sur\" (cas ... autre ... fchoix)"
@@ -187,10 +187,10 @@
 		],
 		"description": "Caractère suivant"
 	},
-	"prec": {
-		"prefix": "prec",
+	"pred": {
+		"prefix": "pred",
 		"body": [
-			"prec (${1:caractere})"
+			"pred (${1:caractere})"
 		],
 		"description": "Caractère précédent"
 	},
@@ -294,9 +294,9 @@
 	"declarer constante": {
 		"prefix": "declarer_constante",
 		"body": [
-			"declarer K${1:nom} : ${2|entier,entier_naturel,reel,booleen,caractere,string,tableau_de|} <- ${3:valeur};"
+			"declarer K${1:nom} : constante ${2|entier,entier_naturel,reel,booleen,caractere,string|} <- ${3:valeur};"
 		],
-		"description": "Déclaration d'une constante (menu de types)"
+		"description": "Déclaration d'une constante : nom préfixé par K et mot-clé constante"
 	},
 	"assignation": {
 		"prefix": ["<-", "prend"],
@@ -338,8 +338,8 @@
 	"tableau_de": {
 		"prefix": "tableau_de",
 		"body": [
-			"tableau_de ${1:taille} ${2|entier,entier_naturel,reel,booleen,caractere,string|}"
+			"tableau_de [${1:taille}] ${2|entier,entier_naturel,reel,booleen,caractere,string|}"
 		],
-		"description": "Type tableau (taille optionnelle, menu pour le type d'élément)"
+		"description": "Type tableau : tableau_de [taille] type (taille vide en paramètre)"
 	}
 }
