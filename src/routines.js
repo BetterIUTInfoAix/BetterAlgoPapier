@@ -11,10 +11,15 @@ const IDENT = '[\\p{L}_][\\p{L}\\p{N}_]*';
 
 // Remplace le contenu des commentaires et des chaines par des espaces (les
 // retours a la ligne sont gardes) : les offsets restent valides et on ne
-// reagit pas a `// mafonction()` ou a "mafonction()".
+// reagit pas a `// mafonction()` ou a "mafonction()". Les guillemets d'une
+// chaine sont gardes : `f("")` a bien un argument.
 function neutraliser(texte) {
     const blanc = (s) => s.replace(/[^\n]/g, ' ');
-    return texte.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?/g, blanc);
+    return texte.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?/g, (m) => {
+        if (m[0] !== '"' && m[0] !== "'") return blanc(m);
+        const ferme = m.length > 1 && m[m.length - 1] === m[0];
+        return m[0] + blanc(m.slice(1, ferme ? -1 : undefined)) + (ferme ? m[0] : '');
+    });
 }
 
 // Decoupe "a : in entier, b : out string" en parametres.
@@ -30,12 +35,14 @@ function lireParametres(brut) {
 }
 
 /**
- * Declarations `fonction nom (...) renvoie type` et `procedure nom (...)`.
+ * Declarations `fonction nom (...) renvoie type`, `procedure nom (...)` et
+ * `procedure nom` (sans parametre).
  * @returns {Map<string, {genre: 'fonction'|'procedure', nom: string, parametres: object[], renvoie: string|null, offsetNom: number}>}
  */
 function declarations(texte) {
     const propre = neutraliser(texte);
-    const motif = new RegExp(`^[ \\t]*(fonction|procedure)[ \\t]+(${IDENT})[ \\t]*\\(([^)]*)\\)(?:[ \\t]*renvoie[ \\t]+([^\\n]*?))?[ \\t]*$`, 'gmu');
+    // `procedure nom` sans parentheses : procedure sans parametre (forme du cours).
+    const motif = new RegExp(`^[ \\t]*(fonction|procedure)[ \\t]+(${IDENT})(?:[ \\t]*\\(([^)]*)\\))?(?:[ \\t]*renvoie[ \\t]+([^\\n]*?))?[ \\t]*$`, 'gmu');
     const resultat = new Map();
     for (const m of propre.matchAll(motif)) {
         const [entier, genre, nom, params, renvoie] = m;
@@ -43,7 +50,7 @@ function declarations(texte) {
         resultat.set(nom, {
             genre,
             nom,
-            parametres: lireParametres(params),
+            parametres: lireParametres(params || ''),
             renvoie: renvoie ? renvoie.trim() : null,
             offsetNom: m.index + entier.indexOf(nom, genre.length),
         });
@@ -55,28 +62,6 @@ function declarations(texte) {
 function signature(decl) {
     const params = decl.parametres.map((p) => p.texte).join(', ');
     return `${decl.genre} ${decl.nom} (${params})${decl.renvoie ? ` renvoie ${decl.renvoie}` : ''}`;
-}
-
-// Message de l'issue #2 : "Fonction `f` attend : `a : in entier`".
-function messageArgumentsAttendus(decl) {
-    const genre = decl.genre === 'fonction' ? 'Fonction' : 'Procédure';
-    return `${genre} \`${decl.nom}\` attend : \`${decl.parametres.map((p) => p.texte).join(', ')}\``;
-}
-
-/**
- * Appels `nom()` sans argument d'une fonction ou procedure declaree avec des
- * parametres. L'en-tete de declaration lui-meme n'est pas un appel.
- * @returns {{decl: object, debut: number, fin: number}[]} debut/fin couvrent le nom
- */
-function appelsSansArguments(texte, decls = declarations(texte)) {
-    const propre = neutraliser(texte);
-    const resultat = [];
-    for (const m of propre.matchAll(new RegExp(`(?<![\\p{L}\\p{N}_])(${IDENT})[ \\t]*\\([ \\t]*\\)`, 'gu'))) {
-        const decl = decls.get(m[1]);
-        if (!decl || decl.parametres.length === 0 || m.index === decl.offsetNom) continue;
-        resultat.push({ decl, debut: m.index, fin: m.index + m[1].length });
-    }
-    return resultat;
 }
 
 /**
@@ -125,8 +110,6 @@ module.exports = {
     neutraliser,
     declarations,
     signature,
-    messageArgumentsAttendus,
-    appelsSansArguments,
     routineA,
     appelEnCours,
 };

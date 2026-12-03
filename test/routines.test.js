@@ -53,37 +53,22 @@ test('declarations : genre, nom, parametres, type de retour', () => {
     assert.deepEqual(d.get('sansParam').parametres, []);
 });
 
-test('messages et signatures au format de l\'issue', () => {
+test('signatures lisibles', () => {
     const d = r.declarations(PROGRAMME);
-    assert.equal(r.messageArgumentsAttendus(d.get('mafonction')), 'Fonction `mafonction` attend : `tabInt : in tableau_de entier`');
-    assert.equal(r.messageArgumentsAttendus(d.get('maprocedure')), 'Procédure `maprocedure` attend : `x : in entier, str : out string`');
     assert.equal(r.signature(d.get('mafonction')), 'fonction mafonction (tabInt : in tableau_de entier) renvoie entier');
     assert.equal(r.signature(d.get('maprocedure')), 'procedure maprocedure (x : in entier, str : out string)');
 });
 
-test('appels sans argument : seulement les vrais appels de routines a parametres', () => {
-    const appels = r.appelsSansArguments(PROGRAMME);
-    const trouves = appels.map((a) => [a.decl.nom, PROGRAMME.slice(a.debut, a.fin), a.debut]);
-    const corps = PROGRAMME.indexOf('algorithme test');
-    assert.deepEqual(trouves, [
-        ['mafonction', 'mafonction', PROGRAMME.indexOf('mafonction()', corps)],
-        ['maprocedure', 'maprocedure', PROGRAMME.indexOf('maprocedure ( )', corps)],
-        ['mafonction', 'mafonction', PROGRAMME.indexOf('mafonction() +', corps)],
-    ]);
-    // Ignores : en-tetes de declaration, sansParam() (aucun parametre), chaine,
-    // commentaires, routine inconnue, appel avec argument.
-});
-
-test('un nom qui en prolonge un autre n\'est pas un appel', () => {
-    const texte = 'procedure f (a : in entier)\ndebut\nfin\nmaf(); f_bis(); f();';
-    assert.deepEqual(r.appelsSansArguments(texte).map((a) => a.debut), [texte.lastIndexOf('f()')]);
+test('procedure sans parentheses (forme du cours)', () => {
+    const d = r.declarations('procedure direBonjour\ndebut\nfin\nprocedure p (a : in entier)\ndebut\nfin');
+    assert.deepEqual(d.get('direBonjour').parametres, []);
+    assert.equal(r.signature(d.get('direBonjour')), 'procedure direBonjour ()');
+    assert.equal(d.get('p').parametres.length, 1);
 });
 
 test('identifiants accentues', () => {
-    const texte = 'procedure réinitialiser (tab : in_out tableau_de entier)\ndebut\nfin\nréinitialiser();';
-    const [appel] = r.appelsSansArguments(texte);
-    assert.equal(appel.decl.parametres[0].marqueur, 'in_out');
-    assert.equal(texte.slice(appel.debut, appel.fin), 'réinitialiser');
+    const d = r.declarations('procedure réinitialiser (tab : in_out tableau_de entier)\ndebut\nfin');
+    assert.equal(d.get('réinitialiser').parametres[0].marqueur, 'in_out');
 });
 
 test('neutraliser garde les offsets et les retours a la ligne', () => {
@@ -93,6 +78,9 @@ test('neutraliser garde les offsets et les retours a la ligne', () => {
     assert.equal(propre.split('\n').length, texte.split('\n').length);
     assert.ok(!propre.includes('f()'));
     assert.ok(propre.startsWith('a ') && propre.endsWith(' b'));
+    // Les guillemets des chaines restent (une chaine vide reste un argument).
+    assert.equal(r.neutraliser('f("ab", \'c\')'), 'f("  ", \' \')');
+    assert.equal(r.neutraliser('"non ferme'), '"         ');
 });
 
 test('survol : nom de routine declaree sous le curseur', () => {

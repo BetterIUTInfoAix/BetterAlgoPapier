@@ -7,7 +7,8 @@ Extension pour Visual Studio Code et VSCodium dédiée à l'algorithmique sur pa
 - **Coloration syntaxique** : mots-clés, types, opérateurs, chaînes, nombres et appels de fonction,
 - **Snippets** pour toutes les structures : `algorithme`, `si` / `si_sinon` / `sinon_si`, boucles `pour` / `tant_que` / `jusqua` / `boucle` / `repeter`, `choix_sur`, déclarations…
 - **Auto-complétion** des mots-clés et des types (par exemple `ent` → `entier`),
-- **Aide sur les fonctions et procédures** déclarées dans le fichier : avertissement sur un appel vide comme `mafonction()` quand des paramètres sont attendus, signature au survol du nom, et rappel des paramètres pendant la saisie de `mafonction(`,
+- **Erreurs dans l'éditeur**, signalées par le compilateur [AlgoCompiler](https://github.com/BetterIUTInfoAix/AlgoCompiler) pendant la frappe : erreurs de syntaxe (une par fonction, procédure ou algorithme), caractères ou chaînes invalides, et appels qui n'ont pas le bon nombre d'arguments (par exemple `mafonction()` alors qu'un paramètre est attendu),
+- **Aide sur les fonctions et procédures** déclarées dans le fichier : signature au survol du nom, et rappel des paramètres pendant la saisie de `mafonction(`,
 - **Indentation automatique** des blocs, y compris le `jusqua (…)` qui ferme un `repeter`,
 - **Pliage de code** (folding) sur les blocs `debut`/`fin`, `si`/`fsi`, `boucle`/`fboucle` et `choix_sur`/`fchoix`,
 
@@ -64,6 +65,8 @@ Pour un fichier avec une autre extension, cliquez sur le nom du langage en bas �
    ```
 
 4. Commitez, poussez votre branche et ouvrez une [Pull Request](https://github.com/BetterIUTInfoAix/BetterAlgoPapier/pulls).
+
+Les erreurs affichées viennent du compilateur AlgoCompiler, embarqué sous forme de module WebAssembly dans `vendor/algocompiler/`. Pour passer à une nouvelle version d'AlgoCompiler (Release `vX.Y.Z` de son dépôt), lancez `scripts/maj-algocompiler.sh vX.Y.Z` : le script vérifie l'empreinte du module et la licence, puis relance les tests.
 
 Les bugs et suggestions sont les bienvenus dans les [Issues](https://github.com/BetterIUTInfoAix/BetterAlgoPapier/issues).
 

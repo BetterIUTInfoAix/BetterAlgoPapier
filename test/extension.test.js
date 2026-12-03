@@ -1,6 +1,7 @@
 'use strict';
 
-// Test du branchement sur l'API VS Code (src/extension.js, src/aide-routines.js),
+// Test du branchement sur l'API VS Code (src/extension.js, src/aide-routines.js,
+// src/diagnostics.js — avec le vrai module AlgoCompiler),
 // avec un module `vscode` simule : verifie les enregistrements et la conversion
 // des resultats de l'analyse en objets VS Code.
 
@@ -141,23 +142,49 @@ test('formatage a la frappe : jusqua remonte au niveau du repeter', () => {
     assert.deepEqual(fournisseur.provideOnTypeFormattingEdits(documentDe(''), { line: 0 }, '\n', options), []);
 });
 
-const SOURCE = 'fonction mafonction(tabInt : in tableau_de entier) renvoie entier\ndebut\nfin\nmafonction()';
+const SOURCE = 'fonction mafonction(tabInt : in tableau_de entier) renvoie entier\ndebut\nrenvoie 0;\nfin\nafficher(mafonction());';
 
-test('avertissement de l\'issue #2 sur mafonction(), mis a jour a chaque modification', () => {
+test('erreurs AlgoCompiler dans l\'editeur, mises a jour apres un delai de frappe (#3)', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { DELAI_MS } = require('../src/diagnostics');
+
+    // Ouverture : analyse immediate, nombre d'arguments (message de l'issue).
     const doc = documentDe(SOURCE);
     ecouteurs.ouverture(doc);
     const [d] = diagnostics.get(doc.uri);
-    assert.equal(d.message, 'Fonction `mafonction` attend : `tabInt : in tableau_de entier`');
-    assert.equal(d.severity, vscodeSimule.DiagnosticSeverity.Warning);
-    assert.equal(d.source, 'algo-papier');
-    assert.deepEqual(d.range.args, [{ line: 3, character: 0 }, { line: 3, character: 10 }]);
+    assert.equal(d.message, 'La fonction `mafonction` attend 1 argument : `tabInt : in tableau_de entier`');
+    assert.equal(d.severity, vscodeSimule.DiagnosticSeverity.Error);
+    assert.equal(d.source, 'AlgoCompiler');
+    assert.equal(d.code, 'E401');
+    assert.deepEqual(d.range.args, [4, 9, 4, 19]);
 
-    // L'utilisateur ajoute l'argument : l'avertissement disparait.
+    // Frappe : rien avant le delai, puis une seule analyse avec le dernier etat.
+    ecouteurs.modification({ document: documentDe(SOURCE.replace('mafonction()', 'mafonction(t, u)')) });
+    ecouteurs.modification({ document: documentDe(SOURCE.replace('mafonction()', 'mafonction(t, u, v)')) });
+    assert.equal(diagnostics.get(doc.uri)[0].message, d.message, 'pas encore reanalyse');
+    t.mock.timers.tick(DELAI_MS - 1);
+    assert.equal(diagnostics.get(doc.uri)[0].message, d.message, 'toujours pas');
+    t.mock.timers.tick(1);
+    assert.equal(diagnostics.get(doc.uri)[0].message, 'La fonction `mafonction` attend 1 argument (3 fournis) : `tabInt : in tableau_de entier`');
+
+    // Erreur de syntaxe, avec l'aide d'AlgoCompiler sur une seconde ligne.
+    ecouteurs.modification({ document: documentDe('affichr ("x");') });
+    t.mock.timers.tick(DELAI_MS);
+    const [syntaxe] = diagnostics.get(doc.uri);
+    assert.equal(syntaxe.code, 'E101');
+    assert.match(syntaxe.message, /^Token inattendu .*\nAide : vouliez-vous dire `afficher` \?$/);
+
+    // L'utilisateur corrige : plus d'erreur.
     ecouteurs.modification({ document: documentDe(SOURCE.replace('mafonction()', 'mafonction(t)')) });
+    t.mock.timers.tick(DELAI_MS);
     assert.deepEqual(diagnostics.get(doc.uri), []);
 
-    // Fermeture : plus rien pour ce document.
+    // Une analyse en attente est annulee a la fermeture.
+    ecouteurs.modification({ document: documentDe(SOURCE) });
+    // Fermeture : plus rien pour ce document, meme apres le delai.
     ecouteurs.fermeture(doc);
+    assert.equal(diagnostics.has(doc.uri), false);
+    t.mock.timers.tick(DELAI_MS);
     assert.equal(diagnostics.has(doc.uri), false);
 
     // Autre langage : ignore.
@@ -167,9 +194,9 @@ test('avertissement de l\'issue #2 sur mafonction(), mis a jour a chaque modific
 
 test('survol : signature de la declaration', () => {
     const doc = documentDe(SOURCE);
-    const survol = enregistrements.survol[1].provideHover(doc, { line: 3, character: 3 });
+    const survol = enregistrements.survol[1].provideHover(doc, { line: 4, character: 12 });
     assert.equal(survol.contents.value, '```algo-papier\nfonction mafonction (tabInt : in tableau_de entier) renvoie entier\n```\n');
-    assert.deepEqual(survol.range.args, [{ line: 3, character: 0 }, { line: 3, character: 10 }]);
+    assert.deepEqual(survol.range.args, [{ line: 4, character: 9 }, { line: 4, character: 19 }]);
     assert.equal(enregistrements.survol[1].provideHover(doc, { line: 1, character: 2 }), null);
 });
 

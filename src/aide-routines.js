@@ -1,10 +1,11 @@
 'use strict';
 
-// Aides sur les fonctions et procedures (issue #2), branchees sur VS Code :
-// - avertissement sur `nom()` quand la declaration attend des parametres ;
+// Aides sur les fonctions et procedures declarees dans le fichier (issue #2),
+// branchees sur VS Code :
 // - survol du nom : signature de la declaration ;
 // - aide a la saisie des parametres en tapant `nom(` et `,`.
-// L'analyse elle-meme est dans routines.js.
+// L'analyse elle-meme est dans routines.js ; les erreurs (dont le nombre
+// d'arguments) viennent d'AlgoCompiler, voir diagnostics.js.
 
 const vscode = require('vscode');
 const routines = require('./routines');
@@ -13,18 +14,6 @@ const LANGAGE = 'algo-papier';
 
 function rangeDe(document, debut, fin) {
     return new vscode.Range(document.positionAt(debut), document.positionAt(fin));
-}
-
-function diagnosticsDe(document) {
-    return routines.appelsSansArguments(document.getText()).map(({ decl, debut, fin }) => {
-        const d = new vscode.Diagnostic(
-            rangeDe(document, debut, fin),
-            routines.messageArgumentsAttendus(decl),
-            vscode.DiagnosticSeverity.Warning,
-        );
-        d.source = LANGAGE;
-        return d;
-    });
 }
 
 const survol = {
@@ -52,20 +41,10 @@ const aideParametres = {
 };
 
 function activer(context) {
-    const collection = vscode.languages.createDiagnosticCollection(LANGAGE);
-    const analyser = (document) => {
-        if (document.languageId === LANGAGE) collection.set(document.uri, diagnosticsDe(document));
-    };
-
-    vscode.workspace.textDocuments.forEach(analyser);
     context.subscriptions.push(
-        collection,
-        vscode.workspace.onDidOpenTextDocument(analyser),
-        vscode.workspace.onDidChangeTextDocument((e) => analyser(e.document)),
-        vscode.workspace.onDidCloseTextDocument((document) => collection.delete(document.uri)),
         vscode.languages.registerHoverProvider(LANGAGE, survol),
         vscode.languages.registerSignatureHelpProvider(LANGAGE, aideParametres, '(', ','),
     );
 }
 
-module.exports = { activer, diagnosticsDe, survol, aideParametres };
+module.exports = { activer, survol, aideParametres };
