@@ -111,6 +111,13 @@ test('types, constantes, nombres, operateurs, fonctions, marqueurs', () => {
     assert.equal(scopeDe(param, 'in_out'), 'variable.parameter' + SUFFIXE);
 });
 
+test('fonctions sur les caracteres : pred (reference du cours), pas prec', () => {
+    const [ligne] = tokeniser('c <- succ (pred (prec (c)));');
+    assert.equal(scopeDe(ligne, 'succ'), 'support.function' + SUFFIXE);
+    assert.equal(scopeDe(ligne, 'pred'), 'support.function' + SUFFIXE);
+    assert.notEqual(scopeDe(ligne, 'prec'), 'support.function' + SUFFIXE);
+});
+
 test('commentaires et chaines masquent les mots-cles', () => {
     const [ligne, bloc1, bloc2, chaine] = tokeniser('x <- 1; // si fin', '/* debut', 'fin */', 'afficher ("si fin");');
     assert.equal(scopeDe(ligne, '// si fin'), 'comment.line.double-slash' + SUFFIXE);

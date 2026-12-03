@@ -187,10 +187,10 @@
 		],
 		"description": "Caractère suivant"
 	},
-	"prec": {
-		"prefix": "prec",
+	"pred": {
+		"prefix": "pred",
 		"body": [
-			"prec (${1:caractere})"
+			"pred (${1:caractere})"
 		],
 		"description": "Caractère précédent"
 	},
