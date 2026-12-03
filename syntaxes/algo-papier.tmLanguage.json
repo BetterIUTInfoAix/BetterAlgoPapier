@@ -131,7 +131,7 @@
 		},
 		"expression": {
 			"name": "support.function.algo-papier",
-			"match": "\\b(afficher|saisir|ligne_suivante|taille|redimensionner|modulo|rand|rang|succ|prec|toupper|tolower|isdigit|isalpha|isalnum|isspace|ispunct|isupper|islower)\\b"
+			"match": "\\b(afficher|saisir|ligne_suivante|taille|redimensionner|modulo|rand|rang|succ|pred|toupper|tolower|isdigit|isalpha|isalnum|isspace|ispunct|isupper|islower)\\b"
 		},
 		"params": {
 			"name": "variable.parameter.algo-papier",

@@ -129,6 +129,13 @@ test('le corps de chaque snippet de bloc suit l\'auto-indentation', () => {
     }
 });
 
+test('snippets des fonctions sur les caracteres : noms de la reference (pred, pas prec)', () => {
+    const prefixes = new Set(Object.values(snippets).flatMap((s) => [].concat(s.prefix)));
+    for (const nom of ['succ', 'pred', 'toupper', 'tolower']) assert.ok(prefixes.has(nom), `snippet ${nom} absent`);
+    assert.ok(!prefixes.has('prec'), 'snippet prec : la reference dit pred');
+    assert.deepEqual(snippets.pred.body, ['pred (${1:caractere})']);
+});
+
 test('les snippets annonces dans le README existent', () => {
     const readme = fs.readFileSync(path.join(racine, 'README.md'), 'utf8');
     const ligne = readme.split('\n').find((l) => l.includes('**Snippets**'));
